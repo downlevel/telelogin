@@ -5,6 +5,9 @@ forward auth through nginx, Traefik or Caddy, connect standard clients with Open
 or build a custom UI with the raw API. Shared browser sessions and per-app access policies
 let connected apps reuse one Telegram confirmation. Python 3.11+.
 
+Think of it as a lightweight, self-hosted alternative to Authelia or Authentik for when your
+users already have Telegram: no passwords to manage, no authenticator app to install.
+
 | I want to... | Read |
 | --- | --- |
 | Install the TeleLogin server | [Quick start](#quick-start) below |
