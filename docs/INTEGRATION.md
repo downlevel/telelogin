@@ -10,7 +10,7 @@ One Telegram confirmation creates a browser session lasting `REFRESH_TOKEN_TTL_D
 | --- | --- | --- |
 | [Forward auth](#forward-auth) | Your app shares TeleLogin's origin or a trusted parent domain | Reverse proxy configuration; no app login code |
 | [OpenID Connect](#openid-connect) | An app uses a standard OIDC library or an unrelated domain | Confidential clients; standard OIDC library |
-| [Raw API](#advanced-custom-ui-with-the-raw-api) | You need a custom login UI and token lifecycle | Existing `/register` and `/auth/*` API, [README](../README.md) |
+| [Raw API](#advanced-custom-ui-with-the-raw-api) | You need a custom login UI and token lifecycle | Existing `/register` and `/auth/*` API, [API reference](API.md) |
 
 Most apps behind your own reverse proxy want forward auth: it needs no code in the app.
 
@@ -297,7 +297,7 @@ refresh with the rotation. Automated rotation and overlapping signing keys are u
 ## Advanced: custom UI with the raw API
 
 The existing `/register`, `/auth/*`, `/internal/*` and JavaScript client retain their API behavior.
-See the [API documentation and JS client](../README.md). Raw API clients own their login page,
+See the [API reference](API.md) and the [JS client](../examples/js_client/). Raw API clients own their login page,
 number-matching polling, token storage/rotation and logout. Browser SSO cookies cannot be used as
 API refresh tokens, and API tokens cannot authorize forward-auth requests.
 
