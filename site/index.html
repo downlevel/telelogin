@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeleLogin: passwordless login for self-hosted apps, confirmed in Telegram</title>
+<meta name="description" content="Self-hosted passwordless login confirmed in Telegram. Forward auth for nginx, Traefik and Caddy, a small OpenID Connect provider and shared SSO sessions. Open source, Apache 2.0.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TeleLogin: passwordless login, confirmed in Telegram">
+<meta property="og:description" content="Put TeleLogin in front of your self-hosted apps and sign in with a tap in Telegram. Forward auth for nginx, Traefik and Caddy, plus OpenID Connect.">
+<meta property="og:url" content="https://downlevel.github.io/telelogin/">
+<meta property="og:image" content="https://downlevel.github.io/telelogin/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232aabee'/%3E%3Cg fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8.5' y='14.5' width='15' height='10' rx='2'/%3E%3Cpath d='M12 14.5V11a4 4 0 0 1 8 0v3.5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0b1320;--bg2:#0f1b2b;--card:#16263a;--card2:#1b2e45;--line:#2a3f58;
+  --text:#e8eef6;--muted:#a9b8ca;--dim:#7f93ab;--accent:#2aabee;--accent2:#5cc3f5;
+  --deny:#3a2530;--denytext:#f3b9c4;--ok:#3ecf8e;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+code{font-family:var(--mono);font-size:.92em;background:rgba(92,195,245,.1);padding:1px 6px;border-radius:5px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgba(11,19,32,.85);backdrop-filter:blur(10px);border-bottom:1px solid rgba(42,63,88,.6)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;color:var(--text)}
+.brand:hover{text-decoration:none}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
+.mark svg{width:18px;height:18px}
+.navlinks{display:flex;align-items:center;gap:26px;font-size:15px}
+.navlinks a{color:var(--muted)}
+.navlinks a:hover{color:var(--text);text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;border-radius:10px;padding:11px 20px;font-size:16px;transition:transform .15s,background .15s}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:#3db6f2}
+.btn.ghost{border:1px solid var(--line);color:var(--text);background:rgba(22,38,58,.6)}
+.btn.ghost:hover{border-color:var(--accent2)}
+.btn.small{padding:7px 14px;font-size:14px}
+.btn svg{width:18px;height:18px}
+
+/* hero */
+.hero{background:radial-gradient(circle at 80% 10%,#1d3b5c 0,var(--bg2) 50%,var(--bg) 100%);padding:88px 0 96px}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:center}
+.eyebrow{display:inline-block;font-size:14px;color:#cfe9f8;background:rgba(92,195,245,.12);border:1px solid rgba(92,195,245,.35);border-radius:999px;padding:4px 14px;margin-bottom:22px}
+h1{font-size:clamp(36px,5vw,56px);line-height:1.12;letter-spacing:-1.2px;margin-bottom:22px}
+h1 span{color:var(--accent2)}
+.lead{font-size:19px;color:var(--muted);margin-bottom:32px;max-width:560px}
+.ctas{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:22px}
+.fine{font-size:14px;color:var(--dim)}
+
+/* demo */
+.demo{display:flex;flex-direction:column;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.label{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim);margin-bottom:12px;display:flex;justify-content:space-between}
+.browser .row{display:flex;align-items:center;justify-content:space-between;min-height:64px}
+.browser .txt{font-size:18px;color:#cfd9e6}
+.code{font-size:44px;font-weight:700;color:#fff;background:var(--accent);border-radius:12px;padding:0 18px}
+.signed{display:none;align-items:center;gap:10px;font-size:20px;font-weight:600;color:var(--ok)}
+.msg{font-size:16px;color:#cfd9e6;margin-bottom:14px}
+.msg b{color:#fff}
+.msg small{display:block;color:var(--dim);font-size:14px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.key{text-align:center;font-size:21px;font-weight:600;padding:8px 0;border-radius:11px;background:#22364f;color:#dbe7f3}
+.key.deny{grid-column:1/4;font-size:16px;background:var(--deny);color:var(--denytext)}
+/* the loop: number shown, tapped in Telegram, browser signed in */
+@media (prefers-reduced-motion:no-preference){
+  .demo .tg{animation:tg 7s infinite}
+  .demo .hit{animation:hit 7s infinite}
+  .demo .pending{animation:pending 7s infinite}
+  .demo .signed{display:flex;position:absolute;opacity:0;animation:signed 7s infinite}
+  .browser .row{position:relative}
+  @keyframes tg{0%,12%{opacity:.35;transform:translateY(8px)}20%,100%{opacity:1;transform:none}}
+  @keyframes hit{0%,42%{background:#22364f;box-shadow:none}48%,100%{background:var(--accent);color:#fff;box-shadow:0 0 0 3px rgba(92,195,245,.35)}}
+  @keyframes pending{0%,55%{opacity:1}62%,92%{opacity:0}100%{opacity:1}}
+  @keyframes signed{0%,58%{opacity:0}65%,90%{opacity:1}97%,100%{opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){
+  .demo .hit{background:var(--accent);color:#fff}
+}
+
+/* sections */
+section{padding:88px 0}
+section.alt{background:var(--bg2);border-top:1px solid rgba(42,63,88,.5);border-bottom:1px solid rgba(42,63,88,.5)}
+h2{font-size:clamp(28px,3.4vw,38px);letter-spacing:-.6px;line-height:1.2;margin-bottom:14px}
+.intro{color:var(--muted);font-size:18px;max-width:680px;margin-bottom:44px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:step}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.step::before{counter-increment:step;content:counter(step);display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:rgba(92,195,245,.15);color:var(--accent2);font-weight:700;margin-bottom:14px}
+.step h3,.feat h3,.mode h3{font-size:18px;margin-bottom:6px}
+.step p,.feat p,.mode p{color:var(--muted);font-size:15.5px}
+.note{margin-top:28px;color:var(--muted);font-size:16px;max-width:760px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.feat .ico{width:40px;height:40px;border-radius:11px;background:rgba(92,195,245,.13);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.feat .ico svg{width:21px;height:21px;stroke:var(--accent2)}
+
+/* modes */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.modes > div,.qs > div,.hero .wrap > div{min-width:0}
+.mode{border-left:3px solid var(--line);padding:4px 0 4px 20px;margin-bottom:26px}
+.mode.main{border-color:var(--accent)}
+.mode a{font-size:15px}
+pre{font-family:var(--mono);font-size:13.5px;line-height:1.6;background:#0a111c;border:1px solid var(--line);border-radius:14px;padding:20px 22px;overflow-x:auto;color:#cfd9e6}
+pre .c{color:#6f8299}
+pre .k{color:var(--accent2)}
+.caption{font-size:14px;color:var(--dim);margin-top:10px}
+
+/* fit */
+.fit{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.fit .card{box-shadow:none;padding:28px}
+.fit h3{font-size:20px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.fit ul{list-style:none;display:flex;flex-direction:column;gap:12px}
+.fit li{color:var(--muted);font-size:16px;padding-left:26px;position:relative}
+.fit li b{color:var(--text)}
+.fit .yes li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700}
+.fit .no li::before{content:"–";position:absolute;left:4px;color:var(--denytext);font-weight:700}
+
+/* quick start */
+.qs{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;counter-reset:qs}
+.qs > div{counter-increment:qs}
+.qs h3{font-size:17px;margin-bottom:10px}
+.qs h3::before{content:counter(qs) ". ";color:var(--accent2)}
+.qs p{color:var(--muted);font-size:15px;margin-top:10px}
+.qs pre{font-size:13px;padding:16px 18px}
+.center{text-align:center;margin-top:40px}
+
+footer{padding:40px 0;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+footer a{color:var(--muted)}
+
+@media (max-width:900px){
+  .hero{padding:56px 0 64px}
+  .hero .wrap,.modes,.fit,.qs{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .grid3{grid-template-columns:1fr 1fr}
+  .navlinks a:not(.btn){display:none}
+  section{padding:64px 0}
+}
+@media (max-width:560px){
+  .steps,.grid3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+      TeleLogin
+    </a>
+    <div class="navlinks">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#fit">Is it for me?</a>
+      <a href="#quick-start">Quick start</a>
+      <a class="btn ghost small" href="https://github.com/downlevel/telelogin">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Open source · self-hosted · Apache 2.0</span>
+      <h1>Passwordless login for your self-hosted apps, <span>confirmed in Telegram</span></h1>
+      <p class="lead">Put TeleLogin in front of any web app behind nginx, Traefik or Caddy, and your users
+        sign in by tapping a number in Telegram. No passwords to manage, no authenticator app to
+        install. It runs on your server, with your own bot.</p>
+      <div class="ctas">
+        <a class="btn primary" href="#quick-start">Get started</a>
+        <a class="btn ghost" href="https://github.com/downlevel/telelogin">View on GitHub</a>
+      </div>
+      <p class="fine">A lightweight alternative to Authelia or Authentik for when your users already have Telegram.</p>
+    </div>
+
+    <div class="demo" role="img" aria-label="Illustration: the browser shows the number 42, the Telegram message offers 17, 42 and 86 plus Deny, the user taps 42 and the browser is signed in.">
+      <div class="card browser">
+        <div class="label"><span>Browser</span><span>app.example.com</span></div>
+        <div class="row">
+          <div class="pending" style="display:flex;align-items:center;justify-content:space-between;width:100%">
+            <div class="txt">Tap this number<br>in Telegram</div>
+            <div class="code">42</div>
+          </div>
+          <div class="signed"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Signed in as alice</div>
+        </div>
+      </div>
+      <div class="card tg">
+        <div class="label"><span>Telegram</span><span>your bot</span></div>
+        <div class="msg"><b>Login request for My App</b><small>Username: alice · IP and browser of the request</small>Tap the code shown in your browser</div>
+        <div class="keys">
+          <div class="key">17</div><div class="key hit">42</div><div class="key">86</div>
+          <div class="key deny">Deny</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="intro">Your reverse proxy asks TeleLogin about every request. Users without a session confirm
+      the login on their phone, once, and then move freely between your apps.</p>
+    <div class="steps">
+      <div class="step"><h3>Open the app</h3><p>The proxy asks TeleLogin whether the browser has a session. If not, it redirects to the TeleLogin login page.</p></div>
+      <div class="step"><h3>Enter a username</h3><p>The login page shows a two-digit number.</p></div>
+      <div class="step"><h3>Get a message</h3><p>Your bot sends a Telegram message with the request's IP and browser, three numbers and a Deny button.</p></div>
+      <div class="step"><h3>Tap the number</h3><p>The browser gets a session cookie and returns to the app, which receives the verified identity in <code>X-TeleLogin-User</code> headers.</p></div>
+    </div>
+    <p class="note">One confirmation signs the browser in to every app you connect, for 30 days by default.
+      Number matching means a login you did not start cannot be approved by a careless tap: picking
+      the wrong number denies the request.</p>
+  </div>
+</section>
+
+<section id="features" class="alt">
+  <div class="wrap">
+    <h2>Everything a small setup needs</h2>
+    <p class="intro">Built for a handful of self-hosted apps and the people who use them.</p>
+    <div class="grid3">
+      <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>Forward auth</h3><p>Protect an app with a few lines of nginx, Traefik or Caddy configuration and no code in the app. Tested in CI against the real proxies.</p></div>
+      <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4M18 5l2 2M15 8l2 2"/></svg></div>
+        <h3>OpenID Connect provider</h3><p>Authorization code flow with PKCE, discovery and RS256 ID tokens, for apps that already support an OIDC login.</p></div>
+      <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+        <h3>Shared browser SSO</h3><p>One session across apps on the same host or on sibling subdomains.</p></div>
+      <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 11l2 2 3.5-3.5"/></svg></div>
+        <h3>Per-app access control</h3><p>Allow specific users on each app, or every registered user. Close registration so people join only through your invitations.</p></div>
+      <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4 3 11l6 2.5L19 7l-8 8 .5 5 3-4 4.5 3z"/></svg></div>
+        <h3>Account control in Telegram</h3><p>Users see recent logins and active sessions, revoke them, or delete their account, all from the bot.</p></div>
+      <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg></div>
+        <h3>Small to run</h3><p>Two containers (API and bot) and SQLite. Images for amd64 and arm64. A raw API and JavaScript client if you want your own login UI.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="modes">
+  <div class="wrap modes">
+    <div>
+      <h2>Connect apps your way</h2>
+      <p class="intro" style="margin-bottom:32px">Most apps behind your own reverse proxy want forward auth: it needs no code in the app.</p>
+      <div class="mode main"><h3>Forward auth</h3><p>For apps on the same host or a trusted parent domain. The proxy checks every request and passes the user on in headers.</p>
+        <a href="https://github.com/downlevel/telelogin/blob/main/docs/INTEGRATION.md#forward-auth">nginx, Traefik and Caddy examples →</a></div>
+      <div class="mode"><h3>OpenID Connect</h3><p>For apps with a built-in OIDC login, or on an unrelated domain. Confidential clients with any standard library.</p>
+        <a href="https://github.com/downlevel/telelogin/blob/main/docs/INTEGRATION.md#openid-connect">OIDC setup →</a></div>
+      <div class="mode"><h3>Raw API</h3><p>For a custom login UI that manages its own tokens.</p>
+        <a href="https://github.com/downlevel/telelogin/blob/main/docs/API.md">API reference →</a></div>
+    </div>
+    <div>
+<pre><span class="c"># Caddy: protect app.example.com</span>
+app.example.com {
+    route {
+        <span class="c"># drop identity headers sent by clients</span>
+        request_header -X-TeleLogin-User
+        request_header -X-TeleLogin-User-Id
+        request_header -X_TeleLogin_User
+        request_header -X_TeleLogin_User_Id
+        <span class="k">forward_auth</span> telelogin:8000 {
+            uri /sso/verify?app=myapp&amp;redirect=1
+            copy_headers X-TeleLogin-User X-TeleLogin-User-Id
+        }
+        reverse_proxy myapp:8080
+    }
+}</pre>
+      <p class="caption">Adapted from <a href="https://github.com/downlevel/telelogin/blob/main/examples/caddy/Caddyfile">examples/caddy/Caddyfile</a>, where TeleLogin itself is served on <code>auth.example.com</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="fit" class="alt">
+  <div class="wrap">
+    <h2>Is it for me?</h2>
+    <p class="intro">TeleLogin does one thing simply. Here is where it fits, and where it does not.</p>
+    <div class="fit">
+      <div class="card yes">
+        <h3>A good fit if</h3>
+        <ul>
+          <li>You run <b>a few self-hosted apps</b> for yourself, your family or a small team.</li>
+          <li><b>Everyone already uses Telegram.</b></li>
+          <li>You want something <b>simpler than a full identity provider</b>.</li>
+          <li>Your apps sit behind <b>nginx, Traefik or Caddy</b>, or support OpenID Connect.</li>
+        </ul>
+      </div>
+      <div class="card no">
+        <h3>Know its limits</h3>
+        <ul>
+          <li><b>It depends on Telegram.</b> If Telegram is down or blocked, nobody can start a new login; existing sessions keep working until they expire.</li>
+          <li><b>No fallback method:</b> no password, TOTP or WebAuthn. A user who loses their Telegram account is removed and invited again.</li>
+          <li><b>One instance, one worker,</b> SQLite and in-memory rate limits: no horizontal scaling.</li>
+          <li><b>No groups, LDAP or SAML.</b> OIDC supports confidential clients only, and ID tokens carry a username but no email.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">If you need any of those, Authelia or Authentik are the better tools.</p>
+  </div>
+</section>
+
+<section id="quick-start">
+  <div class="wrap">
+    <h2>Quick start</h2>
+    <p class="intro">You need Docker Compose v2, a domain served over HTTPS by a reverse proxy, and a Telegram
+      bot created with <a href="https://t.me/BotFather">@BotFather</a> and dedicated to TeleLogin.
+      Run the commands from a checkout of the repository.</p>
+    <div class="qs">
+      <div><h3>Configure</h3>
+<pre>docker run --rm ghcr.io/downlevel/telelogin:2.0.0 \
+  python -m src.admin gen-secrets
+cp deploy/.env.example deploy/.env</pre>
+        <p>Fill in <code>BOT_TOKEN</code>, <code>BOT_USERNAME</code>, the two secrets and <code>PUBLIC_URL</code>.</p></div>
+      <div><h3>Start</h3>
+<pre>docker compose -f deploy/docker-compose.yml up -d</pre>
+        <p>Proxy your <code>PUBLIC_URL</code> to <code>127.0.0.1:8000</code>, blocking the internal endpoints.</p></div>
+      <div><h3>Invite yourself</h3>
+<pre>docker compose -f deploy/docker-compose.yml exec \
+  --user 10001 api python -m src.admin user invite alice</pre>
+        <p>Open the printed link in Telegram and press <b>Start</b>.</p></div>
+      <div><h3>Register and protect an app</h3>
+<pre>docker compose -f deploy/docker-compose.yml exec \
+  --user 10001 api python -m src.admin app add myapp --name "My App"
+docker compose -f deploy/docker-compose.yml exec \
+  --user 10001 api python -m src.admin app allow myapp alice</pre>
+        <p>Add the proxy snippet for <code>myapp</code>, open the app, and tap the number.</p></div>
+    </div>
+    <div class="center">
+      <a class="btn primary" href="https://github.com/downlevel/telelogin#quick-start">Full quick start on GitHub</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>TeleLogin · Apache License 2.0</span>
+    <span>
+      <a href="https://github.com/downlevel/telelogin">GitHub</a> ·
+      <a href="https://github.com/downlevel/telelogin/blob/main/docs/INTEGRATION.md">Integration guide</a> ·
+      <a href="https://github.com/downlevel/telelogin/discussions">Discussions</a> ·
+      <a href="https://github.com/downlevel/telelogin/releases">Releases</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>
