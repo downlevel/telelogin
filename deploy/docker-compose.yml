@@ -1,7 +1,7 @@
 services:
   # FastAPI backend
   api:
-    image: ghcr.io/downlevel/telelogin:${TELELOGIN_VERSION:-2.0.0}
+    image: ghcr.io/downlevel/telelogin:${TELELOGIN_VERSION:-2.1.0}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     environment:
@@ -52,7 +52,7 @@ services:
 
   # Telegram bot
   bot:
-    image: ghcr.io/downlevel/telelogin:${TELELOGIN_VERSION:-2.0.0}
+    image: ghcr.io/downlevel/telelogin:${TELELOGIN_VERSION:-2.1.0}
     command: ["python", "-m", "src.bot"]
     environment:
       - BOT_TOKEN=${BOT_TOKEN}
