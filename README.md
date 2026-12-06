@@ -14,6 +14,13 @@ on your server with your own bot, and also works as a small OpenID Connect provi
 Think of it as a lightweight alternative to Authelia or Authentik for when your users already
 have Telegram.
 
+<p align="center">
+  <img src="docs/assets/login-browser.png" width="280" alt="TeleLogin login page for My App, showing the number 42 to tap in Telegram and a two-minute countdown">
+  &nbsp;&nbsp;
+  <img src="docs/assets/login-telegram.jpg" width="280" alt="Telegram message from the TeleLogin bot: login request for My App, username Alice, time, IP and browser, with buttons 17, 42, 86 and Deny">
+</p>
+<p align="center"><em>The browser shows a number; you tap the same number in Telegram.</em></p>
+
 ## How it works
 
 1. A user opens your app. The reverse proxy asks TeleLogin whether the browser has a session;
