@@ -81,7 +81,7 @@ Run these commands from the root of this checkout.
 2. **Configure.** Generate the two server secrets and create the environment file:
 
    ```bash
-   docker run --rm ghcr.io/downlevel/telelogin:2.0.0 python -m src.admin gen-secrets
+   docker run --rm ghcr.io/downlevel/telelogin:2.1.0 python -m src.admin gen-secrets
    cp deploy/.env.example deploy/.env
    ```
 
@@ -143,7 +143,7 @@ keep the right owner. For an app on another subdomain, or one that speaks OpenID
 | Look up an environment variable | [Configuration](docs/CONFIGURATION.md) |
 | Build a custom login UI | [API reference](docs/API.md) and the [JavaScript client](examples/js_client/) |
 | Understand the data model, threat model and privacy | [Architecture and security model](docs/ARCHITECTURE.md) |
-| Upgrade from 1.x | [Upgrade steps](CHANGELOG.md#upgrading-from-1x): read them before starting 2.0.0 |
+| Upgrade from 1.x | [Upgrade steps](CHANGELOG.md#upgrading-from-1x): read them before upgrading to 2.x |
 | Hack on TeleLogin | [Contributing](CONTRIBUTING.md) |
 
 ## Community

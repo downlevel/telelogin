@@ -47,7 +47,7 @@ in the [integration guide](INTEGRATION.md).
 | --- | --- |
 | GET / | Browser account page (HTML) |
 | GET /login | Hosted browser login; optional app and rd parameters |
-| GET /health | 200 {"status":"ok","version":"2.0.0"} after a database query |
+| GET /health | 200 {"status":"ok","version":"2.1.0"} after a database query |
 | POST /register | {"username":"alice"}; returns Telegram registration link; duplicate username 400 |
 | GET /.well-known/openid-configuration | OIDC discovery |
 | GET /jwks.json | Public RSA signing key |

@@ -3,15 +3,28 @@
 All notable changes are documented here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow semantic versioning.
 
-## [Unreleased]
+## [2.1.0] - 2026-12-06
+
+### Added
+
+- `POST /sso/start` also returns `expires_in`, the login request lifetime in seconds.
 
 ### Changed
 
 - Redesigned hosted login page, with light and dark themes: a large verification number with a
   countdown, clear approved/denied/expired/rate-limited states, a retry button and Enter to submit.
 - Account, logout and forward-auth "Access denied" pages share the login page style. The logout
-  page offers Cancel; the denied page names the signed-in account and offers Log out.
-- `POST /sso/start` also returns `expires_in`, the login request lifetime in seconds.
+  page offers Cancel; the denied page (`redirect=1`) names the signed-in account and offers Log out.
+
+### Fixed
+
+- Pin `opentelemetry-api` to 1.45.3: version 1.46 deprecates a module that FastAPI 0.159.1
+  imports, which broke the warnings-as-errors test run and made image builds unpredictable.
+
+### Upgrading from 2.0.0
+
+No configuration or schema changes. Set `TELELOGIN_VERSION=2.1.0` in `deploy/.env`, then run
+`docker compose -f deploy/docker-compose.yml pull` and `docker compose -f deploy/docker-compose.yml up -d`.
 
 ## [2.0.0] - 2026-10-22
 
