@@ -3,6 +3,7 @@ import html
 import json
 import logging
 import re
+from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
@@ -15,6 +16,14 @@ from src.web.schemas import LoginStartRequest, LoginStatusRequest
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+TEMPLATES = Path(__file__).with_name('templates')
+STYLE = TEMPLATES.joinpath('style.css').read_text(encoding='utf-8')
+PAGE = TEMPLATES.joinpath('page.html').read_text(encoding='utf-8').replace('/*STYLE*/', STYLE)
+
+
+def page(title, body, status_code=200, headers=None):
+    """Render a small HTML page in the hosted login style; body must already be escaped."""
+    return HTMLResponse(PAGE.replace('{{TITLE}}', html.escape(title)).replace('{{BODY}}', body), status_code, headers=headers)
 
 
 def origin(url):
@@ -73,17 +82,22 @@ async def login(request: Request, db=Depends(get_db)):
     session = await db.browser_session(request.cookies.get(settings.SSO_COOKIE_NAME))
     if session and rd and request.query_params.get('force') != '1':
         return RedirectResponse(rd, 302)
-    title = 'Sign in to ' + app['name'] if app else 'Secure authentication via Telegram'
-    page = request.app.state.login_html.replace('Secure authentication via Telegram', html.escape(title))
-    return HTMLResponse(page)
+    title = 'Sign in to ' + app['name'] if app else 'Sign in with Telegram'
+    return HTMLResponse(request.app.state.login_html.replace('/*STYLE*/', STYLE).replace('{{TITLE}}', html.escape(title)))
 
 
 @router.get('/')
 async def home(request: Request, db=Depends(get_db)):
     session = await db.browser_session(request.cookies.get(settings.SSO_COOKIE_NAME))
     base = html.escape(settings.PUBLIC_URL, quote=True)
-    body = (f'Signed in as {html.escape(session["username"])} <form action="{base}/logout"><button>Log out</button></form>' if session else f'<a href="{base}/login">Sign in</a>')
-    return HTMLResponse('<!doctype html><html lang="en"><title>TeleLogin</title><body>' + body + '</body></html>')
+    if session:
+        return page('Account', f'<h1>Signed in as {html.escape(session["username"])}</h1>'
+                    '<p class="hint">This browser stays signed in to the apps that use TeleLogin. '
+                    'To see or end your sessions, send /sessions to the bot in Telegram.</p>'
+                    f'<div class="actions"><a class="secondary" href="{base}/logout">Log out</a></div>')
+    return page('Account', '<h1>You are not signed in</h1>'
+                '<p class="hint">Sign in with your username and confirm in Telegram.</p>'
+                f'<div class="actions"><a class="primary" href="{base}/login">Sign in</a></div>')
 
 
 @router.post('/sso/start')
@@ -108,7 +122,7 @@ async def start(request: Request, background_tasks: BackgroundTasks, db=Depends(
         import datetime
         background_tasks.add_task(AuthService(db).send_login_notification, user['telegram_id'], login_id, username, code,
                                   datetime.datetime.now(datetime.timezone.utc).isoformat(), ip, request.headers.get('user-agent', '')[:200], app['name'] if app else None)
-    return {'login_id': login_id, 'status': 'pending', 'verification_code': code}
+    return {'login_id': login_id, 'status': 'pending', 'verification_code': code, 'expires_in': settings.LOGIN_REQUEST_TTL_SECONDS}
 
 
 @router.post('/sso/complete')
@@ -132,8 +146,16 @@ async def complete(request: Request, db=Depends(get_db)):
 async def logout_page(request: Request, db=Depends(get_db)):
     app_id = request.query_params.get('app', '')
     app = await db.get_app(app_id)
-    rd = return_url(request.query_params.get('rd'), app) or settings.PUBLIC_URL + '/login'
-    return HTMLResponse(f'<!doctype html><html lang="en"><title>Log out</title><body><form method="post" action="{html.escape(settings.PUBLIC_URL)}/sso/logout"><input type="hidden" name="app" value="{html.escape(app_id, quote=True)}"><input type="hidden" name="rd" value="{html.escape(rd, quote=True)}"><button>Confirm logout</button></form></body></html>')
+    back = return_url(request.query_params.get('rd'), app)
+    rd = back or settings.PUBLIC_URL + '/login'
+    cancel = back or settings.PUBLIC_URL + '/'
+    return page('Log out', '<h1>Log out?</h1>'
+                '<p class="hint">This browser will be signed out of every app that uses TeleLogin.</p>'
+                f'<form method="post" action="{html.escape(settings.PUBLIC_URL, quote=True)}/sso/logout">'
+                f'<input type="hidden" name="app" value="{html.escape(app_id, quote=True)}">'
+                f'<input type="hidden" name="rd" value="{html.escape(rd, quote=True)}">'
+                '<div class="actions"><button class="primary">Confirm logout</button>'
+                f'<a class="secondary" href="{html.escape(cancel, quote=True)}">Cancel</a></div></form>')
 
 
 @router.post('/sso/logout')
@@ -184,6 +206,12 @@ async def verify(request: Request, db=Depends(get_db)):
         headers['X-TeleLogin-Login'] = target
         return Response(status_code=401, headers=headers)
     if not await db.allowed(app, session):
-        return HTMLResponse('Access denied' if redirect else '', 403, headers=headers)
+        if not redirect:
+            return Response(status_code=403, headers=headers)
+        base = html.escape(settings.PUBLIC_URL, quote=True)
+        return page('Access denied', '<h1>Access denied</h1>'
+                    f'<p class="hint">You are signed in as {html.escape(session["username"])}, but this account is not allowed '
+                    'to use this app. Ask the administrator for access, or sign in with another account.</p>'
+                    f'<div class="actions"><a class="secondary" href="{base}/logout">Log out</a></div>', 403, headers)
     headers.update({'X-TeleLogin-User': quote(session['username'], safe=''), 'X-TeleLogin-User-Id': session['public_id']})
     return Response(status_code=200, headers=headers)

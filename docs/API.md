@@ -10,7 +10,7 @@ in the [integration guide](INTEGRATION.md).
 | --- | --- | --- |
 | `/` | GET | Account page with sign-in/logout |
 | `/login?app=ID&rd=URL` | GET | Hosted Telegram login |
-| `/sso/start` | POST JSON | Begin browser login (username, optional app and rd) |
+| `/sso/start` | POST JSON | Begin browser login (username, optional app and rd); returns login_id, verification_code and expires_in (seconds) |
 | `/sso/complete` | POST JSON | Poll login_id; deliver browser cookie once |
 | `/sso/verify` | GET | Proxy forward-auth; app header/query, optional redirect=1 |
 | `/logout?app=ID&rd=URL` | GET | Logout confirmation |

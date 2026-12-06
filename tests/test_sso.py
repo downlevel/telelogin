@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import html
 import json
 from pathlib import Path
 import socket
@@ -135,6 +136,10 @@ async def test_unicode_header_and_verify_matrix(db, client, username):
         assert conn.execute('SELECT last_used_at FROM sessions').fetchone()[0] == before
         conn.execute('DELETE FROM app_users')
     assert (await client.get('/sso/verify?app=demo')).status_code == 403
+    denied = await client.get('/sso/verify?app=demo&redirect=1')
+    assert denied.status_code == 403 and denied.headers['cache-control'] == 'no-store'
+    assert 'Access denied' in denied.text and html.escape(username) in denied.text and '{{' not in denied.text
+    assert (await client.get('/sso/verify?app=demo')).text == ''
     with sqlite3.connect(db.db_path) as conn:
         conn.execute("UPDATE apps SET access_policy='all'")
     assert (await client.get('/sso/verify?app=demo')).status_code == 200
@@ -196,7 +201,8 @@ async def test_csrf_logout_pages_and_dummy(db, client):
         if username == 'unlinked':
             await db.create_user(username)
         data = await start(client, username)
-        assert set(data) == {'status', 'verification_code', 'login_id'}
+        assert set(data) == {'status', 'verification_code', 'login_id', 'expires_in'}
+        assert data['expires_in'] == settings.LOGIN_REQUEST_TTL_SECONDS
         assert (await db.get_login_request(data['login_id']))['user_id'] == 0
     data = await start(client, rd='/app')
     await approve(client, data)
@@ -204,9 +210,16 @@ async def test_csrf_logout_pages_and_dummy(db, client):
     response = await client.get('/login?app=demo&rd=/app')
     assert response.status_code == 302 and response.headers['location'] == 'http://test/app'
     assert (await client.get('/login?app=demo&rd=/app&force=1')).status_code == 200
-    assert 'Sign in to Demo &lt;app&gt;' in (await client.get('/login?app=demo')).text
+    login_page = (await client.get('/login?app=demo')).text
+    assert '<h1>Sign in to Demo &lt;app&gt;</h1>' in login_page and '<title>Sign in to Demo &lt;app&gt; · TeleLogin</title>' in login_page
+    assert '<h1>Sign in with Telegram</h1>' in (await client.get('/login')).text
     assert 'Signed in as alice' in (await client.get('/')).text
-    assert 'Confirm logout' in (await client.get('/logout?app=demo&rd=/app')).text
+    logout_page = (await client.get('/logout?app=demo&rd=/app')).text
+    assert 'Confirm logout' in logout_page and 'href="http://test/app">Cancel' in logout_page
+    assert 'href="http://test/telelogin/">Cancel' in (await client.get('/logout')).text
+    for path in ('/login', '/', '/logout'):
+        text = (await client.get(path)).text
+        assert '/*STYLE*/' not in text and '{{' not in text and '--accent' in text
     assert (await client.get('/sso/verify?app=demo')).status_code == 200
     response = await client.post('/sso/logout', data={'app': 'demo', 'rd': '/app'}, headers={'Origin': 'http://test'})
     assert response.status_code == 303 and response.headers['location'] == 'http://test/app'

@@ -42,8 +42,10 @@ async def test_lifespan_health_login(tmp_path, monkeypatch):
                 assert (await client.get('/health')).json() == {'status': 'ok', 'version': __version__}
                 response = await client.get('/login')
                 assert response.status_code == 200 and 'text/html' in response.headers['content-type']
-                assert "request('sso/complete'" in response.text and 'setInterval' not in response.text
-                assert "request('/sso/" not in response.text
+                # Status polling is sequential (one awaited request at a time); the only timer is the countdown.
+                assert "await post('sso/complete'" in response.text
+                assert response.text.count('setInterval(') == response.text.count('setInterval(tick')
+                assert "('/sso/" not in response.text
                 assert 'Sign in' in (await client.get('/')).text
     finally:
         app.state._state.clear()
