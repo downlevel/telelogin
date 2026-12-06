@@ -3,6 +3,16 @@
 All notable changes are documented here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+
+- Redesigned hosted login page, with light and dark themes: a large verification number with a
+  countdown, clear approved/denied/expired/rate-limited states, a retry button and Enter to submit.
+- Account, logout and forward-auth "Access denied" pages share the login page style. The logout
+  page offers Cancel; the denied page names the signed-in account and offers Log out.
+- `POST /sso/start` also returns `expires_in`, the login request lifetime in seconds.
+
 ## [2.0.0] - 2026-10-22
 
 ### Added

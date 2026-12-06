@@ -20,7 +20,10 @@ telelogin/
 │       ├── dependencies.py       # Application-scoped providers
 │       ├── schemas.py            # Request/response validation
 │       ├── security.py           # Internal key checks and rate limiter
-│       └── templates/index.html  # Hosted login
+│       └── templates/
+│           ├── index.html        # Hosted login page
+│           ├── page.html         # Account, logout and access denied pages
+│           └── style.css         # Shared style, inlined into every page
 ├── deploy/
 │   ├── docker-compose.yml        # Release images
 │   ├── docker-compose.docker-proxy.yml # Remove published port for Docker proxies
