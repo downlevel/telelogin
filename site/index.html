@@ -224,8 +224,9 @@ footer a{color:var(--muted)}
       <div class="step"><h3>Tap the number</h3><p>The browser gets a session cookie and returns to the app, which receives the verified identity in <code>X-TeleLogin-User</code> headers.</p></div>
     </div>
     <p class="note">One confirmation signs the browser in to every app you connect, for 30 days by default.
-      Number matching means a login you did not start cannot be approved by a careless tap: picking
-      the wrong number denies the request.</p>
+      Number matching guards against approving a login you did not start: you have to pick the number
+      your browser shows, and picking the wrong one denies the request. It is not foolproof: a blind tap
+      still picks the right number one time in three, so if you get a request you did not start, press Deny.</p>
   </div>
 </section>
 

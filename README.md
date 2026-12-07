@@ -32,8 +32,10 @@ have Telegram.
    which receives the verified identity in `X-TeleLogin-User` headers.
 
 One confirmation signs the browser in to every app you connect, for 30 days by default. Number
-matching means a login you did not start cannot be approved by a careless tap: picking the
-wrong number denies the request.
+matching guards against approving a login you did not start: you have to pick the number your
+browser shows, and picking the wrong one denies the request. It is not foolproof: a blind tap
+still picks the right number one time in three, so if you get a request you did not start,
+press **Deny**.
 
 ## Features
 
